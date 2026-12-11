@@ -1,0 +1,16 @@
+{% extends 'store/base.html' %}
+{% load static %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="box-element text-center p-4">
+            <h3>You have been logged out</h3>
+            <p class="text-muted mt-2">Thank you for visiting FOODS. You can log back in anytime.</p>
+            <div class="mt-4">
+                <a href="{% url 'login' %}" class="btn btn-warning mr-2">Login Again</a>
+                <a href="{% url 'store:home' %}" class="btn btn-outline-dark">Back to Store</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
