@@ -1,0 +1,235 @@
+{% extends 'store/base.html' %}
+{% load static %}
+
+{% block title %}Checkout - FOODS{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <h2 class="fw-bold mb-0">Checkout</h2>
+        <a href="{% url 'store:cart' %}" class="btn btn-outline-secondary btn-sm">
+            ← Back to Cart
+        </a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'warning' }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div id="checkout-alert" class="alert alert-danger d-none" role="alert"></div>
+
+    {% if items %}
+        <div class="row">
+            <!-- Order Items -->
+            <div class="col-lg-7 mb-4">
+                <div class="card shadow-sm border-0 rounded-3">
+                    <div class="card-body p-4">
+                        <h4 class="fw-bold mb-3">Items in Your Order</h4>
+                        {% for item in items %}
+                            <div class="d-flex justify-content-between align-items-center py-2 {% if not forloop.last %}border-bottom{% endif %}">
+                                <div>
+                                    <h6 class="fw-semibold mb-1">{{ item.product.title }}</h6>
+                                    <div class="text-muted small">
+                                        Qty: <strong>{{ item.quantity }}</strong> × ${{ item.product.price|floatformat:2 }}
+                                    </div>
+                                </div>
+                                <strong>${{ item.line_total|floatformat:2 }}</strong>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Delivery Details & Payment -->
+            <div class="col-lg-5">
+                <div class="card shadow-sm border-0 rounded-3">
+                    <div class="card-body p-4">
+                        <h4 class="fw-bold mb-3">Order Summary</h4>
+
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Total Amount</span>
+                            <strong class="fs-5 text-primary">${{ total_amount|floatformat:2 }}</strong>
+                        </div>
+
+                        <hr>
+
+                        <form
+                            method="POST"
+                            action="{% url 'store:checkout' %}"
+                            id="checkout-form"
+                            data-config-url="{% url 'store:stripe_config' %}"
+                            data-session-url="{% url 'store:create_checkout_session' %}"
+                            data-payment-complete="{% if payment_completed %}true{% else %}false{% endif %}"
+                            data-home-url="{% url 'store:home' %}"
+                            data-after-thankyou-url="{% url 'store:after_thankyou' %}"
+                        >
+                            {% csrf_token %}
+
+                            <div class="mb-2">
+                                <label for="id_address" class="form-label small fw-semibold mb-1">Delivery Address</label>
+                                <textarea
+                                    name="address"
+                                    id="id_address"
+                                    rows="2"
+                                    class="form-control form-control-sm"
+                                    placeholder="House / street / landmark"
+                                ></textarea>
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-4">
+                                    <label for="id_city" class="form-label small fw-semibold mb-1">City</label>
+                                    <input type="text" name="city" id="id_city" class="form-control form-control-sm" placeholder="City">
+                                </div>
+                                <div class="col-4">
+                                    <label for="id_state" class="form-label small fw-semibold mb-1">State</label>
+                                    <input type="text" name="state" id="id_state" class="form-control form-control-sm" placeholder="State">
+                                </div>
+                                <div class="col-4">
+                                    <label for="id_zipcode" class="form-label small fw-semibold mb-1">Zipcode</label>
+                                    <input type="text" name="zipcode" id="id_zipcode" class="form-control form-control-sm" placeholder="Zipcode">
+                                </div>
+                            </div>
+
+                            <h6 class="fw-semibold mb-2">Select Payment Method</h6>
+
+                            <!-- Cash on Delivery -->
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 p-2 border rounded">
+                                <div class="form-check m-0">
+                                    <input class="form-check-input" type="radio" name="payment_method" id="pay_cod" value="COD">
+                                    <label class="form-check-label small" for="pay_cod">Cash on Delivery</label>
+                                </div>
+                                <button type="submit" name="submit_cod" id="codBtn" value="1" class="btn btn-success btn-sm">
+                                    COD Order
+                                </button>
+                            </div>
+
+                            <!-- Google Pay -->
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 p-2 border rounded">
+                                <div class="form-check m-0">
+                                    <input class="form-check-input" type="radio" name="payment_method" id="pay_gpay" value="GPAY">
+                                    <label class="form-check-label small" for="pay_gpay">Google Pay</label>
+                                </div>
+                                <button type="submit" name="submit_gpay" id="gpayBtn" value="1" class="btn btn-warning text-dark btn-sm">
+                                    Pay with Google Pay
+                                </button>
+                            </div>
+
+                            <!-- Card (Stripe) -->
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 p-2 border rounded">
+                                <div class="form-check m-0">
+                                    <input class="form-check-input" type="radio" name="payment_method" id="pay_card" value="CARD" checked>
+                                    <label class="form-check-label small" for="pay_card">Card (Stripe)</label>
+                                </div>
+                                <button type="button" id="submitBtn" class="btn btn-primary btn-sm">
+                                    Pay with Stripe
+                                </button>
+                            </div>
+
+                            <!-- Exit & Continue Buttons -->
+                            <div class="d-grid gap-2">
+                                <button type="button" id="exitPaymentBtn" class="btn btn-outline-dark btn-sm">
+                                    Exit
+                                </button>
+                                <a href="{% url 'store:home' %}" class="btn btn-outline-secondary btn-sm">
+                                    Add More Items
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="card shadow-sm border-0 rounded-3 text-center">
+            <div class="card-body p-5">
+                <h4 class="fw-bold mb-2">Your cart is empty</h4>
+                <p class="text-muted mb-4">Add items before checking out.</p>
+                <a href="{% url 'store:home' %}" class="btn btn-primary px-4">Browse Menu</a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("checkout-form");
+    if (!form) return;
+
+    const alertBox = document.getElementById("checkout-alert");
+    const codBtn = document.getElementById("codBtn");
+    const gpayBtn = document.getElementById("gpayBtn");
+    const exitBtn = document.getElementById("exitPaymentBtn");
+
+    function showError(msg) {
+        if (!alertBox) return;
+        alertBox.textContent = msg;
+        alertBox.classList.remove("d-none");
+        alertBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function hideError() {
+        if (alertBox) {
+            alertBox.classList.add("d-none");
+            alertBox.textContent = "";
+        }
+    }
+
+    function hasAddressFilled() {
+        const addr = (document.getElementById("id_address")?.value || "").trim();
+        const city = (document.getElementById("id_city")?.value || "").trim();
+        const state = (document.getElementById("id_state")?.value || "").trim();
+        const zip = (document.getElementById("id_zipcode")?.value || "").trim();
+        return Boolean(addr && city && state && zip);
+    }
+
+    if (codBtn) {
+        codBtn.addEventListener("click", function (e) {
+            const payCod = document.getElementById("pay_cod");
+            if (payCod) payCod.checked = true;
+
+            if (!hasAddressFilled()) {
+                e.preventDefault();
+                showError("Please fill in Delivery Address, City, State, and Zipcode before placing a Cash on Delivery order.");
+                return;
+            }
+            hideError();
+        });
+    }
+
+    if (gpayBtn) {
+        gpayBtn.addEventListener("click", function (e) {
+            const payGpay = document.getElementById("pay_gpay");
+            if (payGpay) payGpay.checked = true;
+
+            if (!hasAddressFilled()) {
+                e.preventDefault();
+                showError("Please fill in Delivery Address, City, State, and Zipcode before paying with Google Pay.");
+                return;
+            }
+            hideError();
+        });
+    }
+
+    if (exitBtn) {
+        exitBtn.addEventListener("click", function () {
+            const isComplete = form.dataset.paymentComplete === "true";
+            if (!isComplete) {
+                showError("Payment is not completed yet. Complete your payment first before exiting.");
+                return;
+            }
+            hideError();
+            window.location.href = form.dataset.afterThankyouUrl || form.dataset.homeUrl || "/";
+        });
+    }
+});
+</script>
+
+<script src="https://js.stripe.com/v3/"></script>
+<script src="{% static 'main.js' %}?v=8"></script>
+{% endblock %}

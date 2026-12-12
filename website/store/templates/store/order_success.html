@@ -1,0 +1,58 @@
+{% extends 'store/base.html' %}
+{% block content %}
+
+{% with active_customer=customer|default:order.customer active_shipping=shipping|default:order.shippingaddress_set.first active_payment=payment|default:order.payment_set.first %}
+<div class="container my-5" style="max-width: 650px;">
+    <div class="card shadow-sm">
+        <div class="card-body text-center p-4">
+            <h2 class="text-success mb-2">Your order has been confirmed.</h2>
+            <p class="lead mb-4">Thank you for visiting!</p>
+
+            <hr>
+
+            <div class="text-start mt-3">
+                <p><strong>Order ID:</strong> #{{ order.id }}</p>
+                <p>
+                    <strong>Customer:</strong>
+                    {{ active_customer.first_name|default:active_customer.user.username|default:"Customer" }}
+                    {{ active_customer.last_name }}
+                </p>
+                <p><strong>Email:</strong> {{ active_customer.email|default:"Not provided" }}</p>
+                <p><strong>Phone:</strong> {{ active_customer.phone_number|default:"Not provided" }}</p>
+                <p>
+                    <strong>Delivery Address:</strong>
+                    {{ active_shipping.address|default:"Not provided" }},
+                    {{ active_shipping.city|default:"Not provided" }},
+                    {{ active_shipping.state|default:"Not provided" }} -
+                    {{ active_shipping.zipcode|default:"0" }}
+                </p>
+                <p>
+                    <strong>Payment Method:</strong>
+                    {{ active_payment.get_method_display|default:"Cash on Delivery" }}
+                </p>
+
+                {% if items %}
+                    <hr>
+                    <h6 class="mb-2">Items Ordered</h6>
+                    {% for item in items %}
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span>{{ item.product.title }} × {{ item.quantity }}</span>
+                            <span>${{ item.line_total|floatformat:2 }}</span>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <hr>
+                <p class="mb-0"><strong>Total Amount:</strong> ${{ total_amount|floatformat:2 }}</p>
+            </div>
+
+            <div class="d-flex justify-content-center gap-3 mt-4">
+                <a href="{% url 'store:home' %}" class="btn btn-warning">Continue Shopping</a>
+                <a href="{% url 'store:logout' %}" class="btn btn-outline-danger">Exit</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endwith %}
+
+{% endblock %}
