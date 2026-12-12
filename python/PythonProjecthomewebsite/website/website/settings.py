@@ -29,7 +29,11 @@ SECRET_KEY = 'django-insecure-h8)qmu7u^n5%y@f-m3v7et9*!3j#_26cx^n45(*eld&ff2thh5
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    'shrutiguleria.pythonanywhere.com',
+    'localhost',
+    '127.0.0.1',
+]
 
 
 # Application definition
@@ -141,7 +145,7 @@ STATIC_URL = "/static/"
 STATICFILES_DIRS = [os.path.join(BASE_DIR, "static")]
 
 MEDIA_URL = "/media/"
-MEDIA_ROOT = os.path.join(BASE_DIR, "media")
+MEDIA_ROOT = os.path.join(BASE_DIR, "static/image")
 
 LOGIN_REDIRECT_URL = "store:home"
 
